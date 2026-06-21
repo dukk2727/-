@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FridgeKeeper — 스마트 냉장고 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F6F3EA;
+    --panel: #FFFFFF;
+    --ink: #233028;
+    --ink-soft: #5C6A60;
+    --forest: #2F5233;
+    --forest-deep: #1D3520;
+    --mint: #DCE9D8;
+    --amber: #E8A33D;
+    --amber-deep: #7A5118;
+    --amber-bg: #FBEBD2;
+    --terracotta: #C1502E;
+    --terracotta-deep: #6F2B17;
+    --terracotta-bg: #F7E0D6;
+    --line: #DAD4C2;
+    --shelf: #EFE8D6;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Manrope', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap{ max-width: 980px; margin: 0 auto; padding: 48px 24px 96px; }
+
+  h1,h2,h3{ font-family: 'Fraunces', serif; font-weight: 600; margin: 0; color: var(--forest-deep); }
+
+  header.hero{
+    display:flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px; margin-bottom: 36px;
+    gap: 24px; flex-wrap: wrap;
+  }
+  .hero-left .eyebrow{
+    font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--forest); font-weight: 700; margin-bottom: 8px;
+  }
+  .hero-left h1{ font-size: 38px; line-height: 1.1; }
+  .hero-left p{ color: var(--ink-soft); margin-top: 10px; font-size: 15px; max-width: 480px; }
+
+  .stat-row{ display:flex; gap: 14px; }
+  .stat{
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 18px; min-width: 92px; text-align:center;
+  }
+  .stat .num{ font-family:'Fraunces',serif; font-size: 28px; font-weight: 600; }
+  .stat .label{ font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .stat.amber .num{ color: var(--amber-deep); }
+  .stat.terracotta .num{ color: var(--terracotta-deep); }
+
+  .notice{
+    display:flex; align-items: flex-start; gap: 14px;
+    background: var(--terracotta-bg); border: 1px solid #E8B9A4;
+    border-radius: 14px; padding: 16px 20px; margin-bottom: 32px;
+  }
+  .notice.empty{ background: var(--mint); border-color: #BFD6B8; }
+  .notice .bell{
+    width: 34px; height: 34px; border-radius: 50%; background: var(--terracotta);
+    color: white; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size: 16px; font-weight: 700;
+  }
+  .notice.empty .bell{ background: var(--forest); }
+  .notice h3{ font-size: 16px; color: var(--terracotta-deep); }
+  .notice.empty h3{ color: var(--forest-deep); }
+  .notice ul{ margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--ink); }
+  .notice li{ margin-bottom: 3px; }
+  .notice p{ margin: 6px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+  .panel{
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px; margin-bottom: 40px;
+  }
+  .panel h2{ font-size: 21px; margin-bottom: 4px; }
+  .panel .sub{ color: var(--ink-soft); font-size: 13.5px; margin-bottom: 20px; }
+
+  .form-grid{
+    display:grid; grid-template-columns: repeat(5, 1fr); gap: 14px; align-items: end;
+  }
+  .field label{
+    display:block; font-size: 12px; font-weight: 700; color: var(--forest);
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px;
+  }
+  .field input, .field select{
+    width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px;
+    font-family: 'Manrope', sans-serif; font-size: 14px; background: #FCFBF7; color: var(--ink);
+  }
+  .field input:focus, .field select:focus{
+    outline: 2px solid var(--forest); outline-offset: 1px; background: white;
+  }
+  .qty-pair{ display:flex; gap: 8px; }
+  .qty-pair input{ flex: 1.2; }
+  .qty-pair select{ flex: 1; }
+
+  button{ font-family:'Manrope',sans-serif; cursor: pointer; }
+  .btn-primary{
+    background: var(--forest); color: white; border: none; border-radius: 10px;
+    padding: 11px 16px; font-size: 14px; font-weight: 700;
+  }
+  .btn-primary:hover{ background: var(--forest-deep); }
+  .btn-ghost{
+    background: transparent; border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 12px; font-size: 13px; color: var(--ink-soft);
+  }
+  .btn-ghost:hover{ border-color: var(--forest); color: var(--forest); }
+  .btn-danger{
+    background: transparent; border: 1px solid var(--terracotta); color: var(--terracotta-deep);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px;
+  }
+  .btn-danger:hover{ background: var(--terracotta-bg); }
+
+  .form-msg{ font-size: 13px; margin-top: 10px; color: var(--terracotta-deep); min-height: 16px; }
+
+  .shelves{ display:flex; flex-direction: column; gap: 4px; }
+  .shelf{
+    background: var(--shelf); border: 1px solid var(--line); border-top: 6px solid var(--forest);
+    border-radius: 12px; padding: 20px 22px 24px; margin-bottom: 18px;
+  }
+  .shelf-head{ display:flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .shelf-head h3{ font-size: 17px; color: var(--forest-deep); }
+  .shelf-head .count{ font-size: 12.5px; color: var(--ink-soft); }
+
+  .item-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .item-card{
+    background: var(--panel); border-radius: 12px; padding: 14px 16px;
+    border-left: 5px solid var(--mint);
+  }
+  .item-card.status-ok{ border-left-color: #7BAE5E; }
+  .item-card.status-soon{ border-left-color: var(--amber); }
+  .item-card.status-over{ border-left-color: var(--terracotta); }
+
+  .item-card .name{ font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .item-card .qty{ font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
+  .badge{
+    display:inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 9px;
+    border-radius: 999px; margin-bottom: 8px;
+  }
+  .badge.ok{ background: var(--mint); color: var(--forest-deep); }
+  .badge.soon{ background: var(--amber-bg); color: var(--amber-deep); }
+  .badge.over{ background: var(--terracotta-bg); color: var(--terracotta-deep); }
+  .item-card .date{ font-size: 12.5px; color: var(--ink-soft); margin-bottom: 10px; }
+  .item-actions{ display:flex; gap: 6px; }
+
+  .empty-state{
+    text-align:center; padding: 56px 20px; color: var(--ink-soft);
+    border: 1px dashed var(--line); border-radius: 16px;
+  }
+  .empty-state h3{ color: var(--forest-deep); margin-bottom: 6px; font-size: 18px; }
+
+  .edit-row{ display:flex; flex-direction: column; gap: 6px; }
+  .edit-row input, .edit-row select{
+    padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); font-size: 13px;
+  }
+
+  footer{ text-align:center; color: var(--ink-soft); font-size: 12.5px; margin-top: 40px; }
+
+  @media (max-width: 720px){
+    .form-grid{ grid-template-columns: 1fr 1fr; }
+    .stat-row{ flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-left">
+      <div class="eyebrow">FridgeKeeper</div>
+      <h1>오늘 우리 냉장고는<br>안전할까요?</h1>
+      <p>재료를 등록하면 유통기한을 자동으로 추적하고, 임박하거나 지난 재료는 알림으로 알려드려요.</p>
+    </div>
+    <div class="stat-row" id="statRow"></div>
+  </header>
+
+  <div id="noticeArea"></div>
+
+  <section class="panel">
+    <h2>새 재료 등록</h2>
+    <div class="sub">카테고리 선택 → 이름 입력 → 수량/용량 입력 → 유통기한 설정 순서로 입력해 주세요.</div>
+    <form id="itemForm" class="form-grid">
+      <div class="field">
+        <label for="category">카테고리</label>
+        <select id="category" required>
+          <option value="">선택</option>
+          <option value="채소">채소</option>
+          <option value="과일">과일</option>
+          <option value="육류">육류</option>
+          <option value="수산물">수산물</option>
+          <option value="유제품">유제품</option>
+          <option value="조미료">조미료</option>
+          <option value="가공식품">가공식품</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="name">재료 이름</label>
+        <input id="name" type="text" placeholder="예: 시금치" required>
+      </div>
+      <div class="field">
+        <label for="qty">수량 / 용량</label>
+        <div class="qty-pair">
+          <input id="qty" type="number" min="0" step="0.1" placeholder="1" required>
+          <select id="unit">
+            <option value="개">개</option>
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+            <option value="ml">ml</option>
+            <option value="L">L</option>
+            <option value="팩">팩</option>
+            <option value="봉지">봉지</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="expiry">유통기한 / 소비기한</label>
+        <input id="expiry" type="date" required>
+      </div>
+      <div class="field">
+        <button type="submit" class="btn-primary" style="width:100%;">냉장고에 등록</button>
+      </div>
+    </form>
+    <div class="form-msg" id="formMsg"></div>
+  </section>
+
+  <section>
+    <h2 style="font-size:21px; margin-bottom: 16px;">냉장고 선반 보기</h2>
+    <div class="shelves" id="shelves"></div>
+  </section>
+
+  <footer>등록한 재료는 이 브라우저 계정에 안전하게 저장됩니다 · 매일 자정 기준으로 상태가 갱신됩니다</footer>
+</div>
+
+<script>
+const CATEGORY_ORDER = ["채소","과일","육류","수산물","유제품","조미료","가공식품","기타"];
+const STORAGE_KEY = "fridge-items";
+let items = [];
+
+function todayStr(){
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function daysUntil(expiryStr){
+  const today = todayStr();
+  const expiry = new Date(expiryStr + "T00:00:00");
+  return Math.round((expiry - today) / 86400000);
+}
+
+function getStatus(expiryStr){
+  const d = daysUntil(expiryStr);
+  if(d < 0) return "over";
+  if(d <= 3) return "soon";
+  return "ok";
+}
+
+function statusLabel(status, expiryStr){
+  const d = daysUntil(expiryStr);
+  if(status === "over") return `D+${Math.abs(d)} 만료`;
+  if(status === "soon") return d === 0 ? "오늘 마감" : `D-${d} 임박`;
+  return "정상";
+}
+
+async function loadItems(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    items = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    items = [];
+  }
+}
+
+async function saveItems(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(items), false);
+  }catch(e){
+    console.error("저장 실패", e);
+  }
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+function renderStats(){
+  const soon = items.filter(i => getStatus(i.expiry) === "soon").length;
+  const over = items.filter(i => getStatus(i.expiry) === "over").length;
+  const statRow = document.getElementById("statRow");
+  statRow.innerHTML = `
+    <div class="stat"><div class="num">${items.length}</div><div class="label">전체 재료</div></div>
+    <div class="stat amber"><div class="num">${soon}</div><div class="label">임박</div></div>
+    <div class="stat terracotta"><div class="num">${over}</div><div class="label">만료</div></div>
+  `;
+}
+
+function renderNotice(){
+  const area = document.getElementById("noticeArea");
+  const over = items.filter(i => getStatus(i.expiry) === "over");
+  const soon = items.filter(i => getStatus(i.expiry) === "soon");
+
+  if(over.length === 0 && soon.length === 0){
+    area.innerHTML = `
+      <div class="notice empty">
+        <div class="bell">✓</div>
+        <div>
+          <h3>알림 없음</h3>
+          <p>유통기한이 임박하거나 지난 재료가 없어요. 좋은 상태예요.</p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  let html = `<div class="notice"><div class="bell">!</div><div><h3>오늘의 알림</h3><ul>`;
+  over.forEach(i => {
+    html += `<li><strong>${escapeHtml(i.name)}</strong> — 유통기한이 ${Math.abs(daysUntil(i.expiry))}일 지났어요</li>`;
+  });
+  soon.forEach(i => {
+    const d = daysUntil(i.expiry);
+    html += `<li><strong>${escapeHtml(i.name)}</strong> — ${d===0 ? "오늘이 마감일이에요" : `${d}일 후 기한이에요`}</li>`;
+  });
+  html += `</ul></div></div>`;
+  area.innerHTML = html;
+}
+
+function escapeHtml(str){
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderShelves(){
+  const wrap = document.getElementById("shelves");
+  if(items.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><h3>냉장고가 비어 있어요</h3><p>위 양식으로 첫 재료를 등록해 보세요.</p></div>`;
+    return;
+  }
+
+  let html = "";
+  CATEGORY_ORDER.forEach(cat => {
+    const catItems = items.filter(i => i.category === cat)
+      .sort((a,b) => daysUntil(a.expiry) - daysUntil(b.expiry));
+    if(catItems.length === 0) return;
+
+    html += `<div class="shelf"><div class="shelf-head"><h3>${cat}</h3><span class="count">${catItems.length}개</span></div><div class="item-grid">`;
+    catItems.forEach(item => {
+      const status = getStatus(item.expiry);
+      const badgeClass = status === "ok" ? "ok" : status === "soon" ? "soon" : "over";
+      html += `
+        <div class="item-card status-${status === 'ok' ? 'ok' : status === 'soon' ? 'soon' : 'over'}" data-id="${item.id}">
+          <div class="view-mode">
+            <div class="badge ${badgeClass}">${statusLabel(status, item.expiry)}</div>
+            <div class="name">${escapeHtml(item.name)}</div>
+            <div class="qty">${item.qty}${item.unit}</div>
+            <div class="date">기한 ${item.expiry}</div>
+            <div class="item-actions">
+              <button class="btn-ghost" onclick="startEdit('${item.id}')">수정</button>
+              <button class="btn-danger" onclick="deleteItem('${item.id}')">삭제</button>
+            </div>
+          </div>
+        </div>`;
+    });
+    html += `</div></div>`;
+  });
+  wrap.innerHTML = html || `<div class="empty-state"><h3>표시할 재료가 없어요</h3></div>`;
+}
+
+function renderAll(){
+  renderStats();
+  renderNotice();
+  renderShelves();
+}
+
+function startEdit(id){
+  const item = items.find(i => i.id === id);
+  if(!item) return;
+  const card = document.querySelector(`.item-card[data-id="${id}"]`);
+  card.innerHTML = `
+    <div class="edit-row">
+      <input type="text" id="e-name-${id}" value="${escapeHtml(item.name)}">
+      <div class="qty-pair">
+        <input type="number" min="0" step="0.1" id="e-qty-${id}" value="${item.qty}">
+        <select id="e-unit-${id}">
+          ${["개","g","kg","ml","L","팩","봉지"].map(u => `<option value="${u}" ${u===item.unit?"selected":""}>${u}</option>`).join("")}
+        </select>
+      </div>
+      <input type="date" id="e-expiry-${id}" value="${item.expiry}">
+      <div class="item-actions">
+        <button class="btn-primary" style="padding:6px 12px; font-size:13px;" onclick="saveEdit('${id}')">저장</button>
+        <button class="btn-ghost" onclick="renderAll()">취소</button>
+      </div>
+    </div>`;
+}
+
+async function saveEdit(id){
+  const item = items.find(i => i.id === id);
+  if(!item) return;
+  const name = document.getElementById(`e-name-${id}`).value.trim();
+  const qty = document.getElementById(`e-qty-${id}`).value;
+  const unit = document.getElementById(`e-unit-${id}`).value;
+  const expiry = document.getElementById(`e-expiry-${id}`).value;
+  if(!name || !qty || !expiry) return;
+  item.name = name; item.qty = qty; item.unit = unit; item.expiry = expiry;
+  await saveItems();
+  renderAll();
+}
+
+async function deleteItem(id){
+  items = items.filter(i => i.id !== id);
+  await saveItems();
+  renderAll();
+}
+
+document.getElementById("itemForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const category = document.getElementById("category").value;
+  const name = document.getElementById("name").value.trim();
+  const qty = document.getElementById("qty").value;
+  const unit = document.getElementById("unit").value;
+  const expiry = document.getElementById("expiry").value;
+  const msg = document.getElementById("formMsg");
+
+  if(!category || !name || !qty || !expiry){
+    msg.textContent = "모든 항목을 입력해 주세요.";
+    return;
+  }
+
+  items.push({ id: uid(), category, name, qty, unit, expiry });
+  await saveItems();
+  msg.textContent = `${name} 등록 완료!`;
+  e.target.reset();
+  renderAll();
+  setTimeout(() => { msg.textContent = ""; }, 2500);
+});
+
+(async function init(){
+  await loadItems();
+  renderAll();
+})();
+</script>
+</body>
+</html>
